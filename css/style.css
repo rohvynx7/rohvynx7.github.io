@@ -1,0 +1,88 @@
+:root {
+  --bg: #000; --fg: #f2f2f2; --muted: #7d7d7d; --line: #222;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --pad: clamp(1.25rem, 5vw, 3rem);
+}
+[data-theme="light"] { --bg: #fff; --fg: #0d0d0d; --muted: #737373; --line: #e4e4e4; }
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--fg); font-family: var(--font);
+  line-height: 1.6; -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 0.3em; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+main:focus { outline: none; }
+
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: var(--pad); top: 0.5rem; background: var(--bg); padding: 0.25rem 0.5rem; z-index: 1; }
+
+.wrap { width: 100%; max-width: 70rem; margin-inline: auto; padding-inline: var(--pad); }
+
+/* Header: all navigation, one horizontal row */
+.bar { border-bottom: 1px solid var(--line); }
+.bar-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.1rem; }
+#nav { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0; font: 0.82rem var(--mono); }
+#nav li { display: flex; align-items: center; }
+#nav li + li::before { content: "|"; color: var(--muted); opacity: 0.45; padding-inline: 0.85rem; }
+#nav a { color: var(--muted); text-decoration: none; padding-block: 0.25rem; }
+#nav a:hover { color: var(--fg); }
+#nav a[aria-current="page"] { color: var(--fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.45em; }
+
+/* Theme toggle: a half-filled disc */
+.mode {
+  flex: none; width: 1.1rem; height: 1.1rem; padding: 0; cursor: pointer; border-radius: 50%;
+  border: 1px solid var(--fg); background: linear-gradient(90deg, var(--fg) 50%, transparent 50%);
+}
+.mode:hover { transform: rotate(180deg); }
+
+/* Subtle detail: measuring-tape ruler along the bottom edge */
+.ruler {
+  height: 10px; opacity: 0.9;
+  background:
+    repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px 80px) bottom / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 8px) bottom / 100% 5px no-repeat;
+}
+
+main { flex: 1; padding-block: clamp(2rem, 8vh, 4.5rem); }
+main[data-view="home"] { display: flex; flex-direction: column; justify-content: center; padding-bottom: 12vh; }
+
+/* Home: name + GitHub only */
+.home h1 {
+  margin: 0; font-size: clamp(3.6rem, 26vw, 10.5rem); line-height: 0.9; letter-spacing: -0.055em; font-weight: 200;
+}
+.home h1 span { display: block; }
+.home h1 .out { font-weight: 800; }
+.gh {
+  display: inline-block; margin-top: clamp(1.5rem, 4vw, 2.5rem); font: 0.9rem var(--mono); color: var(--muted);
+  text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 0.3rem;
+}
+.gh::after { content: " \2197"; }
+.gh:hover { color: var(--fg); border-color: var(--fg); }
+
+/* Inner pages */
+h2 { font-size: clamp(2rem, 7vw, 3.2rem); letter-spacing: -0.03em; margin: 0 0 1.5rem; font-weight: 600; line-height: 1.1; }
+.meta { font: 0.8rem var(--mono); color: var(--muted); margin: 0 0 1.5rem; }
+.back { display: inline-block; margin-bottom: 2rem; font: 0.8rem var(--mono); color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--fg); }
+.page { max-width: 46rem; }
+
+.entries { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.entries li { border-bottom: 1px solid var(--line); }
+.entries a { display: block; padding: 1.1rem 0; text-decoration: none; }
+.entries .title { font-size: 1.15rem; display: block; }
+.entries .sub { color: var(--muted); font-size: 0.95rem; display: block; }
+
+.empty { color: var(--muted); font-size: 1.15rem; font-style: italic; padding: 1rem 0; }
+.body p { margin: 0 0 1.1rem; }
+.status { color: var(--muted); font-family: var(--mono); font-size: 0.85rem; }
+
+@media (max-width: 560px) {
+  #nav { font-size: 0.74rem; }
+  #nav { column-gap: 1.1rem; }
+  #nav li + li::before { display: none; }
+}

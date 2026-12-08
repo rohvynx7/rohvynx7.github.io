@@ -3,49 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Black & White Toggle</title>
-  <style>
-    html, body {
-      margin: 0;
-      height: 100%;
-    }
-    body {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #ffffff;
-      color: #000000;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      transition: background 0.3s ease, color 0.3s ease;
-    }
-    body.dark {
-      background: #000000;
-      color: #ffffff;
-    }
-    button {
-      font: inherit;
-      font-size: 1rem;
-      padding: 0.75rem 1.5rem;
-      border: 2px solid currentColor;
-      border-radius: 6px;
-      background: transparent;
-      color: inherit;
-      cursor: pointer;
-    }
-    button:focus-visible {
-      outline: 3px solid currentColor;
-      outline-offset: 3px;
-    }
-  </style>
+  <meta name="color-scheme" content="dark light">
+  <title>Rohit Karki</title>
+  <script>
+    // Apply saved theme before paint (default: dark).
+    document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+  </script>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <button id="toggle" type="button" aria-pressed="false">Toggle black / white</button>
-  <script>
-    const btn = document.getElementById('toggle');
-    btn.addEventListener('click', () => {
-      const dark = document.body.classList.toggle('dark');
-      btn.setAttribute('aria-pressed', String(dark));
-    });
-  </script>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap bar-in">
+      <nav aria-label="Primary"><ul id="nav"></ul></nav>
+      <button id="theme" class="mode" type="button" aria-label="Toggle light and dark theme"></button>
+    </div>
+  </header>
+  <main id="main" class="wrap" tabindex="-1"></main>
+  <div class="ruler" aria-hidden="true"></div>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
