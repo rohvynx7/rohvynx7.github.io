@@ -14,3 +14,6 @@ export const SECTIONS = [
   { id: 'research', label: 'Research', empty: 'No research published here yet!' },
   { id: 'writings', label: 'Writings', empty: "Maybe I'm still thinking." },
 ];
+
+// Links in entries that fill with ink on hover: hostname -> colour ('fg' = the page's text colour).
+export const LINK_INKS = { 'roblox.com': '#00a2ff', 'x.com': 'fg', 't3.gg': '#f9a8d4' };

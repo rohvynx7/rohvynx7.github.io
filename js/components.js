@@ -1,5 +1,5 @@
 // Small DOM helpers and reusable page components.
-import { GITHUB } from './config.js';
+import { GITHUB, LINK_INKS } from './config.js';
 
 export function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -75,7 +75,7 @@ const TOP_TAGS = 8;
 const tagHref = (section, label) => `#/${section.id}?tag=${encodeURIComponent(label.toLowerCase())}`;
 // First few words of an entry's own text (no separate summary field).
 const excerpt = (e, n = 22) => {
-  const w = String(e.body || e.content || '').replace(/https?:\/\/\S+/g, '').split(/\s+/).filter(Boolean);
+  const w = String(e.body || e.content || '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').split(/\s+/).filter(Boolean);
   return w.length ? w.slice(0, n).join(' ') + (w.length > n ? '…' : '') : '';
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -194,20 +194,46 @@ export function SectionPage(section, entries, params = new URLSearchParams()) {
 
 // --- Entry body: paragraphs, clickable links, YouTube links shown as players ---
 const YT = /^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})(?:[?&#]\S*)?$/;
-const URL_RE = /https?:\/\/[^\s<]+/g;
+const URL_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]+/g; // [label](url) or a bare link
 
 const Player = (id) => h('div', { class: 'video' }, h('iframe', {
   src: `https://www.youtube-nocookie.com/embed/${id}`, title: 'YouTube video', loading: 'lazy', allowfullscreen: '',
   allow: 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen', referrerpolicy: 'strict-origin-when-cross-origin' }));
+
+// A link; if its site has a brand colour (config.js), hovering floods the letters with ink from where the pointer entered.
+const inkFor = (href) => { try { const host = new URL(href).hostname.replace(/^www\./, ''); const k = Object.keys(LINK_INKS).find((d) => host === d || host.endsWith(`.${d}`)); return k && LINK_INKS[k]; } catch { return null; } };
+function Link(href, label) {
+  const ink = inkFor(href);
+  const a = h('a', { href, target: '_blank', rel: 'noopener' }, label);
+  if (!ink) return a;
+  a.className = 'ink-link';
+  a.style.setProperty('--ink', ink === 'fg' ? 'var(--fg)' : ink);
+  const aim = (ev) => { // where the ink starts from / retreats to
+    const r = a.getBoundingClientRect();
+    a.style.setProperty('--ox', `${ev && ev.clientX != null ? ev.clientX - r.left : r.width / 2}px`);
+    a.style.setProperty('--oy', `${ev && ev.clientY != null ? ev.clientY - r.top : r.height / 2}px`);
+    a.style.setProperty('--d', `${Math.hypot(r.width, r.height) + 24}px`);
+  };
+  a.addEventListener('pointerenter', (ev) => { aim(ev); a.classList.add('on'); });
+  a.addEventListener('pointerleave', (ev) => { aim(ev); a.classList.remove('on'); });
+  a.addEventListener('focus', () => { aim(); a.classList.add('on'); });
+  a.addEventListener('blur', () => { aim(); a.classList.remove('on'); });
+  return a;
+}
 
 // Text with links turned into anchors (trailing punctuation stays outside the link).
 function linkify(text) {
   const out = []; let last = 0, m;
   URL_RE.lastIndex = 0;
   while ((m = URL_RE.exec(text))) {
-    const url = m[0].replace(/[.,;:!?)\]'"]+$/, '');
-    out.push(text.slice(last, m.index), h('a', { href: url, target: '_blank', rel: 'noopener' }, url.replace(/^https?:\/\/(www\.)?/, '')));
-    last = m.index + url.length; URL_RE.lastIndex = last;
+    out.push(text.slice(last, m.index));
+    if (m[1]) { out.push(Link(m[2], m[1])); last = m.index + m[0].length; }
+    else {
+      const url = m[0].replace(/[.,;:!?)\]'"]+$/, '');
+      out.push(Link(url, url.replace(/^https?:\/\/(www\.)?/, '')));
+      last = m.index + url.length;
+    }
+    URL_RE.lastIndex = last;
   }
   out.push(text.slice(last));
   return out;
