@@ -1,6 +1,6 @@
 // Entry point: header nav, theme toggle, hash router (native back/forward, same tab).
 import { NAME, SECTIONS } from './config.js';
-import { getSettings, getEntries } from './content.js';
+import { getSettings, getEntries, getHome } from './content.js';
 import { NavItems, Home, SectionPage, EntryPage, NotFound, Status } from './components.js';
 
 const main = document.getElementById('main');
@@ -16,6 +16,12 @@ themeBtn.addEventListener('click', () => {
   paintTheme();
 });
 paintTheme();
+
+// Header: slim and quiet once scrolled
+const bar = document.querySelector('.bar');
+const paintBar = () => bar.classList.toggle('scrolled', scrollY > 40);
+addEventListener('scroll', paintBar, { passive: true });
+paintBar();
 
 // Settings -> enabled sections (disabled ones are hidden everywhere)
 let settings = null;
@@ -39,13 +45,19 @@ async function render() {
   paintNav(id);
   window.scrollTo(0, 0);
 
-  if (!id) { document.title = NAME; main.replaceChildren(Home()); } // no network needed for home
+  if (!id) { document.title = NAME; main.replaceChildren(Home()); } // name shows instantly; rest fills in below
   else main.replaceChildren(Status('Loading...'));
 
   await loadSettings();
   if (run !== current) return;
   paintNav(id);
-  if (!id) return;
+  if (!id) {
+    const [home, ...lists] = await Promise.all([getHome(), ...enabled.map((s) => getEntries(s.id, settings))]);
+    if (run !== current) return;
+    const index = enabled.map((s, i) => ({ id: s.id, label: s.label, empty: s.empty, count: lists[i].length, latest: lists[i][0] && lists[i][0].title }));
+    main.replaceChildren(Home(home, index));
+    return;
+  }
 
   if (!settings) { main.replaceChildren(Status('Could not load site settings.')); return; }
   const section = enabled.find((s) => s.id === id);

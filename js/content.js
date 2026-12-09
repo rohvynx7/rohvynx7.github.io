@@ -18,6 +18,9 @@ async function getJSON(path) {
 
 export const getSettings = () => getJSON('settings.json');
 
+// Home content: home.json -> { role, tagline, about (string | string[]), links: [{ label, url }] }. Missing = null.
+export const getHome = () => getJSON('home.json').catch(() => null);
+
 // Section index convention: <section>/<section>.json -> array (or { entries: [] }).
 // Entry fields used: slug|id, title, date, summary, body|content, url.
 export async function getEntries(section, settings) {

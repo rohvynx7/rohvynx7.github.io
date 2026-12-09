@@ -1,7 +1,10 @@
 // Site configuration. Content lives in the separate my-content repository.
 export const NAME = 'Rohit Karki';
 export const GITHUB = 'https://github.com/rohvynx7';
-export const CONTENT_BASE = 'https://raw.githubusercontent.com/rohvynx7/my-content/main';
+const REMOTE = 'https://raw.githubusercontent.com/rohvynx7/my-content/main';
+// Local preview only: on localhost, ?content=/my-content reads content from a local folder.
+const local = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('content');
+export const CONTENT_BASE = local || REMOTE;
 
 // Section order, labels and exact empty-state messages.
 export const SECTIONS = [
