@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// Everything visitors can do on the site, and nothing else.
+// entries/{section--slug}                 { likes: 12 }
+// entries/{...}/likes/{visitor}           one per visitor
+// entries/{...}/comments/{visitor}-{0-9}  at most ten per visitor per entry
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function uid() { return request.auth.uid; }
+    // Replace with the owner's user id (backend/README.md, step 4). May delete any comment.
+    function isOwner() { return request.auth != null && uid() == 'OWNER_UID'; }
+
+    match /entries/{entry} {
+      function path() { return /databases/$(db)/documents/entries/$(entry); }
+      function myLike() { return /databases/$(db)/documents/entries/$(entry)/likes/$(uid()); }
+      function realEntry() { return entry.matches('^(devlogs|projects|renders|research|writings)--[a-z0-9-]{1,100}$'); }
+      function before() { return exists(path()) ? get(path()).data.likes : 0; }
+      function added() { return !exists(myLike()) && existsAfter(myLike()); }
+      function removed() { return exists(myLike()) && !existsAfter(myLike()); }
+
+      allow read: if true;
+      allow create: if request.auth != null && realEntry()
+        && request.resource.data.keys().hasOnly(['likes']) && request.resource.data.likes == 1 && added();
+      allow update: if request.auth != null && request.resource.data.keys().hasOnly(['likes'])
+        && ((request.resource.data.likes == resource.data.likes + 1 && added())
+         || (request.resource.data.likes == resource.data.likes - 1 && removed()));
+
+      match /likes/{visitor} {
+        allow get: if request.auth != null && uid() == visitor;
+        allow create: if request.auth != null && uid() == visitor && realEntry()
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+          && getAfter(path()).data.likes == before() + 1;
+        allow delete: if request.auth != null && uid() == visitor
+          && getAfter(path()).data.likes == before() - 1;
+      }
+
+      match /comments/{comment} {
+        allow read: if true;
+        allow create: if request.auth != null && realEntry()
+          && comment.matches('^' + uid() + '-[0-9]$')
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'reply'])
+          && request.resource.data.uid == uid()
+          && request.resource.data.at == request.time
+          && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
+          && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+          && (!('reply' in request.resource.data)
+              || (request.resource.data.reply is string && request.resource.data.reply.matches('^[A-Za-z0-9-]{1,60}$')
+                  && exists(/databases/$(db)/documents/entries/$(entry)/comments/$(request.resource.data.reply))));
+        allow delete: if request.auth != null && (resource.data.uid == uid() || isOwner());
+      }
+    }
+  }
+}

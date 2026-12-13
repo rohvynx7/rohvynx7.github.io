@@ -1,0 +1,72 @@
+/* The writing desk (js/write.js). Loaded only when it opens. */
+main[data-view="write"] { max-width: 88rem; padding-top: 1.75rem; }
+.desk { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: clamp(2rem, 4.5vw, 4.25rem); align-items: start; }
+.w-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1.5rem; margin-bottom: 1.5rem; color: var(--muted); }
+.w-tabs { display: none; }
+.w-form { display: grid; gap: 1.25rem; min-width: 0; }
+.w-title { width: 100%; padding: 0 0 0.45rem; font: 650 clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem)/1.15 var(--display); letter-spacing: -0.02em; word-spacing: 0; background: none; border: 0; border-bottom: 1px solid var(--muted); border-radius: 0; outline: none; display: block; resize: none; overflow: hidden; field-sizing: content; }
+.w-title:focus { border-bottom-color: var(--fg); }
+.w-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 1rem; }
+.w-field label { display: block; margin-bottom: 0.3rem; font-size: 0.95rem; color: var(--muted); white-space: nowrap; }
+.w-field :is(input, select), .owner input { width: 100%; height: 2.65rem; padding: 0 0.75rem; font-size: 1rem; background: var(--bg); border: 1px solid var(--muted); border-radius: 0.5rem; color-scheme: dark; }
+[data-theme="light"] :is(.w-field, .owner) :is(input, select) { color-scheme: light; }
+:is(.w-field, .owner) :is(input, select):focus { outline: 2px solid var(--hot); outline-offset: -1px; }
+.w-field select:disabled { opacity: 0.6; }
+.ideas { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; margin-top: -0.75rem; font-size: 0.95rem; color: var(--muted); }
+.ideas:empty { display: none; }
+.ideas .tag { padding: 0.15rem 0; background: none; border: 0; }
+.w-tools { position: sticky; top: 2.5rem; z-index: 3; display: flex; flex-wrap: wrap; gap: 0 1.2rem; padding-block: 0.45rem; background: var(--bg); border-block: 1px solid var(--line); }
+.w-tools button, .w-tabs button { padding: 0.3rem 0; font-size: 0.97rem; color: var(--muted); background: none; border: 0; }
+.w-tools button:first-child { color: var(--fg); font-weight: 600; }
+.w-tools button:hover, .w-tabs button:hover { color: var(--fg); }
+.w-body { display: block; width: 100%; min-height: 42vh; padding: 0.2rem 0; font-size: 1.1rem; line-height: 1.65; background: none; border: 0; outline: none; resize: none; overflow: hidden; field-sizing: content; }
+.over .w-body { outline: 2px dashed var(--hot); outline-offset: 10px; }
+.w-help { padding-block: 0.9rem; border-top: 1px solid var(--line); color: var(--muted); }
+.w-help summary { color: var(--fg); cursor: pointer; }
+.w-help dl { margin-top: 0.5rem; }
+.w-help dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.25rem; padding: 0.6rem 0; }
+.w-help dl > div + div { border-top: 1px solid var(--line); }
+.w-help dt { font: 0.9rem/1.6 var(--mono); word-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); }
+
+/* The preview uses the real entry styles, folded into one column */
+.preview { position: sticky; top: 3.75rem; min-height: 60vh; max-height: calc(100vh - 9rem); overflow-y: auto; padding: 0 0.25rem 2rem clamp(2rem, 4.5vw, 4.25rem); border-left: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.preview > h1 { margin: 0; font-size: clamp(2rem, 1.4rem + 1.8vw, 2.9rem); overflow-wrap: anywhere; }
+.preview .faint { color: var(--muted); }
+.preview .stamp { display: flex; align-items: center; gap: 1.2rem; margin-block: 1.5rem 2rem; }
+.preview .stamp .ball { width: 76px; height: 76px; }
+.preview .stamp .meta { margin-top: 0.25rem; }
+
+/* Always in reach at the bottom of the window */
+.w-end { grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.4rem; margin-top: 1.25rem; padding-block: 0.9rem; background: var(--bg); border-top: 1px solid var(--line); }
+.w-end .error { max-width: 46rem; }
+.w-end .error:not(:empty) + .hint { display: none; }
+.w-more { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; margin-left: auto; }
+.device { grid-column: 1 / -1; display: grid; gap: 0.5rem; padding-top: 0.75rem; color: var(--muted); }
+.device > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1.25rem; }
+.owner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; }
+.owner input { width: 13rem; }
+
+.w-done { grid-column: 1 / -1; display: grid; gap: 1rem; padding-block: 2rem 5rem; outline: none; }
+.w-done .acts { margin-top: 0.5rem; }
+.finished > :not(.w-done) { display: none; }
+
+.w-connect { width: min(35rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: clamp(1.4rem, 4vw, 2.25rem); color: var(--fg); background: var(--bg); border: 1px solid var(--muted); border-radius: 0.75rem; }
+.w-connect::backdrop { background: rgba(0, 0, 0, 0.7); }
+.w-connect form { display: grid; gap: 1.1rem; }
+.w-connect h2 { font-size: 1.7rem; }
+.w-connect ol { display: grid; gap: 0.5rem; padding-left: 1.3rem; list-style: decimal; }
+
+@media (max-width: 1000px) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .w-top { margin-bottom: 1rem; }
+  .w-tabs { display: flex; gap: 1.2rem; }
+  .w-tabs button[aria-pressed="true"] { color: var(--fg); text-decoration: underline wavy 1px; text-underline-offset: 0.4em; }
+  .desk[data-show="write"] .preview, .desk[data-show="preview"] .w-form { display: none; }
+  .preview { position: static; max-height: none; padding: 0; border: 0; overflow: visible; }
+}
+@media (max-width: 600px) {
+  .w-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .w-row > :last-child { grid-column: 1 / -1; }
+  .w-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  .w-help dl > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+}

@@ -1,19 +1,30 @@
 // Site configuration. Content lives in the separate my-content repository.
 export const NAME = 'Rohit Karki';
 export const GITHUB = 'https://github.com/rohvynx7';
-const REMOTE = 'https://raw.githubusercontent.com/rohvynx7/my-content/main';
+export const CONTENT_REPO = { owner: 'rohvynx7', name: 'my-content', branch: 'main' };
+const REMOTE = `https://raw.githubusercontent.com/${CONTENT_REPO.owner}/${CONTENT_REPO.name}/${CONTENT_REPO.branch}`;
 // Local preview only: on localhost, ?content=/my-content reads content from a local folder.
-const local = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('content');
+export const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+const local = IS_LOCAL && new URLSearchParams(location.search).get('content');
 export const CONTENT_BASE = local || REMOTE;
+// Backup copy for networks that block the address above (some Indian providers do). It can be up to a day behind.
+export const CONTENT_MIRROR = local ? null : `https://cdn.jsdelivr.net/gh/${CONTENT_REPO.owner}/${CONTENT_REPO.name}@${CONTENT_REPO.branch}`;
 
-// Section order, labels and exact empty-state messages.
+// Likes and comments (setup: backend/README.md). These two values are public by design; backend/firestore.rules does the protecting.
+// Left empty, likes and comments are hidden on the live site, and on localhost they are kept in this browser only.
+export const FIREBASE = { projectId: '', apiKey: '' };
+// The site owner's user id: gets the "author" badge and may delete any comment.
+export const OWNER_UID = '';
+
+// Section order, labels and exact empty-state messages. noun = what one entry is called.
+// calendar: month of moons above the list. gallery: picture wall instead of rows.
 export const SECTIONS = [
-  { id: 'devlogs',  label: 'DevLogs',  empty: 'Nothing logged today.' },
-  { id: 'projects', label: 'Projects', empty: "Check back when I've got something worth showing." },
-  { id: 'renders',  label: 'Renders',  empty: 'Still rendering...' },
-  { id: 'research', label: 'Research', empty: 'No research published here yet!' },
-  { id: 'writings', label: 'Writings', empty: "Maybe I'm still thinking." },
+  { id: 'devlogs',  label: 'DevLogs',  noun: 'log',     empty: 'Nothing logged today.', calendar: true },
+  { id: 'projects', label: 'Projects', noun: 'project', empty: "Check back when I've got something worth showing." },
+  { id: 'renders',  label: 'Renders',  noun: 'render',  empty: 'Still rendering...', gallery: true },
+  { id: 'research', label: 'Research', noun: 'paper',   empty: 'No research published here yet!' },
+  { id: 'writings', label: 'Writings', noun: 'piece',   empty: "Maybe I'm still thinking." },
 ];
 
 // Links in entries that fill with ink on hover: hostname -> colour ('fg' = the page's text colour).
-export const LINK_INKS = { 'roblox.com': '#00a2ff', 'x.com': 'fg', 't3.gg': '#f9a8d4' };
+export const LINK_INKS = { 'github.com': 'fg', 'roblox.com': '#00a2ff', 'x.com': 'fg', 't3.gg': '#f9a8d4', 'youtube.com': '#ff0033', 'instagram.com': '#ff0069' };
