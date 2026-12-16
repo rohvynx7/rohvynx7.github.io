@@ -31,6 +31,8 @@ html:has(main[data-view="write"]) { scroll-padding: 6.5rem 0 7rem; }
 .w-help dl > div + div { border-top: 1px solid var(--line); }
 .w-help dt { font: 0.9rem/1.6 var(--mono); word-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); }
 
+/* The pane is as tall as the form; the preview sticks inside it, so it can never slide down over the bottom bar */
+.pane { min-width: 0; align-self: stretch; }
 /* The preview uses the real entry styles, folded into one column */
 .preview { position: sticky; top: 3.75rem; min-height: 60vh; max-height: calc(100vh - 9rem); overflow-y: auto; padding: 0 0.25rem 2rem clamp(2rem, 4.5vw, 4.25rem); border-left: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .preview > h1 { margin: 0; font-size: clamp(2rem, 1.4rem + 1.8vw, 2.9rem); overflow-wrap: anywhere; }
@@ -65,7 +67,7 @@ html:has(main[data-view="write"]) { scroll-padding: 6.5rem 0 7rem; }
   .w-top { margin-bottom: 1rem; }
   .w-tabs { display: flex; gap: 1.2rem; }
   .w-tabs button[aria-pressed="true"] { color: var(--fg); text-decoration: underline wavy 1px; text-underline-offset: 0.4em; }
-  .desk[data-show="write"] .preview, .desk[data-show="preview"] .w-form { display: none; }
+  .desk[data-show="write"] .pane, .desk[data-show="preview"] .w-form { display: none; }
   .preview { position: static; max-height: none; padding: 0; border: 0; overflow: visible; }
 }
 @media (max-width: 600px) {

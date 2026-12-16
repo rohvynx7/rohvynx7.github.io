@@ -7,7 +7,7 @@ import { backend, explain } from './backend.js';
 import { CONTENT_REPO } from './config.js';
 import { h, ext, slugify, store, tagsOf, today } from './dom.js';
 
-if (!document.querySelector('link[href*="write.css"]')) await new Promise((ready) => document.head.append(h('link', { rel: 'stylesheet', href: 'css/write.css?v=2', onload: ready, onerror: ready })));
+if (!document.querySelector('link[href*="write.css"]')) await new Promise((ready) => document.head.append(h('link', { rel: 'stylesheet', href: 'css/write.css?v=3', onload: ready, onerror: ready })));
 
 const FORMATTING = [
   ['**bold** *italic* ~~no~~', 'Bold, italic, crossed out'],
@@ -266,7 +266,7 @@ export async function WritePage({ sections, lists, section: sid, slug, saved }) 
   const tabs = h('div', { class: 'w-tabs', role: 'group', 'aria-label': 'View' });
   const drop = h('button', { class: 'quiet', type: 'button', onclick: () => { fill(start); changed(); } }, old ? 'Undo my changes' : 'Clear draft');
   const desk = h('div', { class: 'desk' }, h('div', { class: 'w-top' }, h('p', {}, old ? `Editing "${old.title}"` : 'New entry'), tabs),
-    form, preview, h('div', { class: 'w-end' }, go, problem, note, h('span', { class: 'w-more' }, drop, remove)), done, status);
+    form, h('div', { class: 'pane' }, preview), h('div', { class: 'w-end' }, go, problem, note, h('span', { class: 'w-more' }, drop, remove)), done, status);
   const show = (v) => { desk.dataset.show = v; for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.v === v); };
   tabs.append(...['Write', 'Preview'].map((t) => h('button', { type: 'button', 'data-v': t.toLowerCase(), onclick: () => show(t.toLowerCase()) }, t)));
   show('write');
