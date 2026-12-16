@@ -7,7 +7,7 @@ import { backend, explain } from './backend.js';
 import { CONTENT_REPO } from './config.js';
 import { h, ext, slugify, store, tagsOf, today } from './dom.js';
 
-if (!document.querySelector('link[href$="write.css"]')) await new Promise((ready) => document.head.append(h('link', { rel: 'stylesheet', href: 'css/write.css', onload: ready, onerror: ready })));
+if (!document.querySelector('link[href*="write.css"]')) await new Promise((ready) => document.head.append(h('link', { rel: 'stylesheet', href: 'css/write.css?v=2', onload: ready, onerror: ready })));
 
 const FORMATTING = [
   ['**bold** *italic* ~~no~~', 'Bold, italic, crossed out'],
