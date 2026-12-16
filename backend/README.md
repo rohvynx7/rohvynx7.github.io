@@ -1,44 +1,27 @@
 # Likes and comments
 
-They are stored in a free Google Firebase project. No card is needed. Visitors don't make accounts: the first like or comment gives their browser a random id.
+They are stored in a free Supabase project. No card is needed. Visitors don't make accounts: the first like or comment gives their browser a random anonymous id.
 
-Free limits per day: 50,000 reads and 20,000 writes. One visit to an entry costs a few reads. If a limit is ever reached, likes and comments pause until the next day; the rest of the site keeps working.
+The free plan pauses a project after a week with no activity; open the dashboard and press Restore. Likes and comments are the only thing affected.
 
 ## Set it up once
 
-Run these inside this folder. Replace `PROJECT` with an id nobody else uses, such as `my-site-4821`.
-
-1. Sign in with Google (a browser window opens):
-   ```
-   npx firebase-tools login
-   ```
-2. Make the project, the database and the web app:
-   ```
-   npx firebase-tools projects:create PROJECT
-   npx firebase-tools firestore:databases:create "(default)" --location asia-south1 --project PROJECT
-   npx firebase-tools apps:create WEB site --project PROJECT
-   ```
-3. Send the rules and switch sign-in on:
-   ```
-   npx firebase-tools deploy --only firestore,auth --project PROJECT
-   ```
-4. Make your own account, so your comments get the Author badge and you can delete anyone's. Open https://console.firebase.google.com, choose the project, then Authentication > Users > Add user. Copy the "User UID" it shows and put it in two places:
+1. Sign in at https://supabase.com and make a new project (any name, pick the nearest region). Wait for it to finish starting.
+2. Authentication > Sign In / Providers: switch **Allow anonymous sign-ins** on. Email sign-in stays on.
+3. SQL Editor > New query: paste all of `supabase.sql`, Run.
+4. Make your own account, so your comments get the Author badge and you can delete anyone's: Authentication > Users > Add user (email + password, tick auto-confirm). Copy its User UID and put it in two places:
    - `OWNER_UID` in `js/config.js`
-   - in place of `OWNER_UID` in `firestore.rules`, then run step 3 again
-5. Show the two public values and put them in `FIREBASE` in `js/config.js`:
-   ```
-   npx firebase-tools apps:sdkconfig WEB --project PROJECT
-   ```
-   `projectId` and `apiKey` are safe to publish. They only say which project to talk to; `firestore.rules` decides what is allowed.
+   - in place of the all-zero id in `is_owner()` in `supabase.sql`, then run the SQL again
+5. Project Settings > API: copy the Project URL and the `anon` public key into `SUPABASE` in `js/config.js`. Both are safe to publish; the row rules in `supabase.sql` decide what is allowed. Never publish the `service_role` key.
 6. Push the site. To sign in as yourself, open `#/write` and use the form at the bottom.
 
 ## What the rules allow
 
 - Anyone can read counts and comments.
-- One like per visitor per entry. The counter only moves together with a real like.
+- One like per visitor per entry.
 - Ten comments per visitor per entry: name up to 40 characters, text up to 1000, no editing.
 - A visitor can delete their own comments. The owner can delete any.
 
 ## Switch it off
 
-Empty `projectId` in `js/config.js` and push. The buttons and comments disappear; nothing is deleted.
+Empty `url` in `js/config.js` and push. The buttons and comments disappear; nothing is deleted.

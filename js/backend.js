@@ -1,9 +1,9 @@
-// Where likes and comments are kept. Live: Firestore over plain HTTPS (no SDK), protected by backend/firestore.rules.
-// On localhost without a Firebase project: this browser only, so the pages can be tried out. Otherwise null, and the UI hides itself.
-import { FIREBASE, OWNER_UID, IS_LOCAL } from './config.js';
+// Where likes and comments are kept. Live: Supabase over plain HTTPS (no SDK), protected by the row rules in backend/supabase.sql.
+// On localhost without a Supabase project: this browser only, so the pages can be tried out. Otherwise null, and the UI hides itself.
+import { SUPABASE, OWNER_UID, IS_LOCAL } from './config.js';
 import { slugify, store } from './dom.js';
 
-export const MAX_PER_ENTRY = 10; // comments one visitor may leave on one entry (also enforced by the rules)
+export const MAX_PER_ENTRY = 10; // comments one visitor may leave on one entry (also enforced by the database)
 export const entryId = (section, slug) => `${section}--${slugify(slug)}`;
 
 // --- This browser only ---
@@ -27,105 +27,86 @@ const preview = () => {
   };
 };
 
-// --- Firestore ---
-const firestore = ({ projectId, apiKey }) => {
-  const ROOT = `projects/${projectId}/databases/(default)/documents`;
-  const API = `https://firestore.googleapis.com/v1/${ROOT}`;
-  const key = `key=${encodeURIComponent(apiKey)}`;
-
-  const request = async (url, init) => {
+// --- Supabase ---
+const supabase = ({ url, anonKey }) => {
+  const base = url.replace(/\/+$/, '');
+  const request = async (path, { body, headers, method } = {}) => {
     let res;
-    try { res = await fetch(url, init); } catch { throw Object.assign(new Error('offline'), { code: 'OFFLINE' }); }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) { const e = data.error || {}; throw Object.assign(new Error(e.message || String(res.status)), { status: res.status, code: e.status || e.message }); }
+    try { res = await fetch(base + path, { method: method || (body ? 'POST' : 'GET'), headers: { apikey: anonKey, 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined }); }
+    catch { throw Object.assign(new Error('offline'), { code: 'OFFLINE' }); }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const msg = (data && (data.message || data.msg || data.error_description)) || String(res.status);
+      const code = msg === 'LIMIT' ? 'LIMIT' : res.status === 429 ? 'RESOURCE_EXHAUSTED' : res.status === 401 || res.status === 403 ? 'PERMISSION_DENIED' : msg;
+      throw Object.assign(new Error(msg), { status: res.status, code, pg: data && data.code });
+    }
     return data;
   };
-  const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const rest = async (path, opts = {}) => request(`/rest/v1/${path}`, { ...opts, headers: { Authorization: `Bearer ${opts.auth || anonKey}`, ...opts.headers } });
 
   // A visitor is an anonymous id, created on their first like or comment and kept in this browser. No name, no email.
   let self = null; // the same, for browsers that block storage
   const who = () => store.get('visitor') || self;
   let session = null, pending = null;
-  const keep = (uid, refresh, token, seconds) => { self = { uid, refresh }; store.set('visitor', self); session = { token, until: Date.now() + (seconds - 120) * 1000 }; return token; };
+  const keep = (r) => { self = { uid: r.user.id, refresh: r.refresh_token }; store.set('visitor', self); session = { token: r.access_token, until: Date.now() + (r.expires_in - 120) * 1000 }; return r.access_token; };
   const signIn = async () => {
     const me = who();
     if (me) {
-      try {
-        const r = await request(`https://securetoken.googleapis.com/v1/token?${key}`, { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: me.refresh }) });
-        return keep(r.user_id, r.refresh_token, r.id_token, +r.expires_in);
-      } catch (e) { if (e.status !== 400) throw e; } // the id no longer exists: make a new one
+      try { return keep(await request('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: me.refresh } })); }
+      catch (e) { if (e.status !== 400 && e.status !== 401) throw e; } // the id no longer exists: make a new one
     }
-    const r = await request(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?${key}`, json({ returnSecureToken: true }));
-    return keep(r.localId, r.refreshToken, r.idToken, +r.expiresIn);
+    return keep(await request('/auth/v1/signup', { body: {} }));
   };
   const token = () => (session && Date.now() < session.until ? Promise.resolve(session.token) : (pending = pending || signIn().finally(() => { pending = null; })));
-  const commit = async (writes) => {
-    const auth = `Bearer ${await token()}`, post = json({ writes });
-    return request(`${API}:commit`, { ...post, headers: { ...post.headers, Authorization: auth } });
-  };
 
   let counts = null;
   const liked = () => new Set(store.get('liked', []));
   const remember = (id, on) => { const l = liked(); if (on) l.add(id); else l.delete(id); store.set('liked', [...l]); };
-  const exists = async (doc) => {
-    try { await request(`https://firestore.googleapis.com/v1/${doc}`, { headers: { Authorization: `Bearer ${await token()}` } }); return true; }
-    catch (e) { if (e.status === 404) return false; throw e; }
-  };
-  const now = [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }];
-  const str = (v) => ({ stringValue: v });
-  const read = (doc) => { const f = doc.fields || {}; return { id: doc.name.split('/').pop(), uid: f.uid?.stringValue, name: f.name?.stringValue || '', text: f.text?.stringValue || '', reply: f.reply?.stringValue || null, at: Date.parse(f.at?.timestampValue || doc.createTime) }; };
+  const read = (r) => ({ id: r.id, uid: r.uid, name: r.name, text: r.text, reply: r.reply || null, at: Date.parse(r.at) });
 
   return {
     uid: () => who()?.uid || null,
     isOwner: () => !!OWNER_UID && who()?.uid === OWNER_UID,
     ownerSignIn: async (email, password) => {
-      const r = await request(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?${key}`, json({ email, password, returnSecureToken: true }));
-      keep(r.localId, r.refreshToken, r.idToken, +r.expiresIn);
-      return r.localId === OWNER_UID;
+      const r = await request('/auth/v1/token?grant_type=password', { body: { email, password } });
+      keep(r);
+      return r.user.id === OWNER_UID;
     },
     signOut: () => { self = session = null; store.set('visitor', null); },
 
     liked: (id) => liked().has(id),
-    likes: () => (counts = counts || request(`${API}/entries?pageSize=300&${key}`)
-      .then((r) => new Map((r.documents || []).map((d) => [d.name.split('/').pop(), +(d.fields?.likes?.integerValue || 0)])))
+    likes: () => (counts = counts || rest('entry_likes?select=entry,likes&limit=1000')
+      .then((rows) => new Map(rows.map((r) => [r.entry, r.likes])))
       .catch((e) => { counts = null; throw e; })),
-    // One entry's number costs one read; the list above costs one read per liked entry.
-    likesOf: (id) => (counts ? counts.then((all) => all.get(id) || 0) : request(`${API}:batchGet?${key}`, json({ documents: [`${ROOT}/entries/${id}`] })).then(([r]) => +(r.found?.fields?.likes?.integerValue || 0))),
-    // The like and the counter change together or not at all; the rules refuse one without the other.
+    likesOf: (id) => (counts ? counts.then((all) => all.get(id) || 0) : rest(`entry_likes?select=likes&entry=eq.${encodeURIComponent(id)}`).then((rows) => rows[0]?.likes || 0)),
     // Gives false when the database already had it that way: an earlier try arrived and only its answer got lost.
     like: async (id, on) => {
-      await token();
-      const entry = `${ROOT}/entries/${id}`, doc = `${entry}/likes/${who().uid}`;
-      const counter = { update: { name: entry, fields: {} }, updateMask: { fieldPaths: [] }, updateTransforms: [{ fieldPath: 'likes', increment: { integerValue: on ? '1' : '-1' } }] };
-      const row = on ? { update: { name: doc, fields: {} }, updateTransforms: now, currentDocument: { exists: false } } : { delete: doc, currentDocument: { exists: true } };
+      const auth = await token(), visitor = who().uid;
       remember(id, on); // before sending, so closing the page halfway doesn't forget it
       try {
-        await commit([row, counter]);
-        if (counts) counts.then((all) => all.set(id, Math.max(0, (all.get(id) || 0) + (on ? 1 : -1))), () => {});
-        return true;
-      } catch (e) {
-        counts = null;
-        if (e.code !== 'OFFLINE' && await exists(doc).catch(() => !on) === on) return false;
-        remember(id, !on);
-        throw e;
-      }
+        let changed = true;
+        if (on) {
+          try { await rest('likes', { auth, body: { entry: id }, headers: { Prefer: 'return=minimal' } }); }
+          catch (e) { if (e.pg !== '23505') throw e; changed = false; }
+        } else {
+          changed = (await rest(`likes?entry=eq.${encodeURIComponent(id)}&visitor=eq.${visitor}`, { auth, method: 'DELETE', headers: { Prefer: 'return=representation' } })).length > 0;
+        }
+        if (changed && counts) counts.then((all) => all.set(id, Math.max(0, (all.get(id) || 0) + (on ? 1 : -1))), () => {});
+        return changed;
+      } catch (e) { counts = null; remember(id, !on); throw e; }
     },
 
-    comments: async (id) => ((await request(`${API}/entries/${id}/comments?pageSize=300&orderBy=at&${key}`)).documents || []).map(read),
-    post: async (id, { name, text, reply }, existing = []) => {
-      await token();
-      const uid = who().uid, taken = new Set(existing.map((c) => c.id));
-      const n = Array.from({ length: MAX_PER_ENTRY }, (_, i) => i).find((i) => !taken.has(`${uid}-${i}`));
-      if (n == null) throw Object.assign(new Error('limit'), { code: 'LIMIT' });
-      const doc = `${ROOT}/entries/${id}/comments/${uid}-${n}`;
-      const r = await commit([{ update: { name: doc, fields: { uid: str(uid), name: str(name), text: str(text), ...(reply ? { reply: str(reply) } : {}) } }, updateTransforms: now, currentDocument: { exists: false } }]);
-      return { id: `${uid}-${n}`, uid, name, text, reply: reply || null, at: Date.parse(r.commitTime) || Date.now() };
+    comments: async (id) => (await rest(`comments?select=id,uid,name,text,reply,at&entry=eq.${encodeURIComponent(id)}&order=at&limit=300`)).map(read),
+    post: async (id, { name, text, reply }) => {
+      const auth = await token();
+      const [row] = await rest('comments', { auth, body: { entry: id, name, text, ...(reply ? { reply } : {}) }, headers: { Prefer: 'return=representation' } });
+      return read(row);
     },
-    remove: (id, cid) => commit([{ delete: `${ROOT}/entries/${id}/comments/${cid}` }]),
+    remove: async (id, cid) => { await rest(`comments?id=eq.${encodeURIComponent(cid)}`, { auth: await token(), method: 'DELETE' }); },
   };
 };
 
-export const backend = FIREBASE.projectId && FIREBASE.apiKey ? firestore(FIREBASE) : IS_LOCAL ? preview() : null;
+export const backend = SUPABASE.url && SUPABASE.anonKey ? supabase(SUPABASE) : IS_LOCAL ? preview() : null;
 
 // What went wrong, in words a visitor can act on.
 export const explain = (e) => ({

@@ -10,9 +10,9 @@ export const CONTENT_BASE = local || REMOTE;
 // Backup copy for networks that block the address above (some Indian providers do). It can be up to a day behind.
 export const CONTENT_MIRROR = local ? null : `https://cdn.jsdelivr.net/gh/${CONTENT_REPO.owner}/${CONTENT_REPO.name}@${CONTENT_REPO.branch}`;
 
-// Likes and comments (setup: backend/README.md). These two values are public by design; backend/firestore.rules does the protecting.
+// Likes and comments (setup: backend/README.md). These two values are public by design; backend/supabase.sql does the protecting.
 // Left empty, likes and comments are hidden on the live site, and on localhost they are kept in this browser only.
-export const FIREBASE = { projectId: '', apiKey: '' };
+export const SUPABASE = { url: 'https://jojxacgmzqsaixxvvyni.supabase.co', anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpvanhhY2dtenFzYWl4eHZ2eW5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczOTUyMDUsImV4cCI6MjExMjk3MTIwNX0.3d1VAvK-cRffyZ0qfintb-GlKQrXJq8XTgtdW00K6MU' };
 // The site owner's user id: gets the "author" badge and may delete any comment.
 export const OWNER_UID = '';
 
