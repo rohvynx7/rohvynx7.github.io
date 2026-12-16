@@ -23,6 +23,7 @@ const preview = () => {
       edit((d) => { (d.comments[id] = d.comments[id] || []).push(c); });
       return c;
     },
+    subscribe: async () => true,
     remove: async (id, cid) => edit((d) => { d.comments[id] = (d.comments[id] || []).filter((c) => c.id !== cid && c.reply !== cid); }),
   };
 };
@@ -101,6 +102,22 @@ const supabase = ({ url, anonKey }) => {
       const auth = await token();
       const [row] = await rest('comments', { auth, body: { entry: id, name, text, ...(reply ? { reply } : {}) }, headers: { Prefer: 'return=representation' } });
       return read(row);
+    },
+    // Gives false when the address is already on the list.
+    subscribe: async (email) => {
+      try { await rest('subscribers', { body: { email }, headers: { Prefer: 'return=minimal' } }); }
+      catch (e) { if (e.pg !== '23505') throw e; return false; }
+      return true;
+    },
+    // Owner only: emails subscribers about a new entry (backend/notify-subscribers.js). Resolves { total, sent, failed }.
+    notify: async (body) => {
+      const auth = await token();
+      let res;
+      try { res = await fetch(`${base}/functions/v1/notify-subscribers`, { method: 'POST', headers: { apikey: anonKey, Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+      catch { throw Object.assign(new Error('No connection.'), { code: 'OFFLINE' }); }
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.error) || `Failed (${res.status})`);
+      return data;
     },
     remove: async (id, cid) => { await rest(`comments?id=eq.${encodeURIComponent(cid)}`, { auth: await token(), method: 'DELETE' }); },
   };

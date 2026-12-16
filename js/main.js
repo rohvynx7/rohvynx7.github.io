@@ -5,6 +5,8 @@ import { NavItems, Links, allLinks, Home, SectionPage, EntryPage, NotFound, Stat
 import { Boat } from './engrave.js';
 import { setRail } from './rail.js';
 import { h, newestFirst, store } from './dom.js';
+import { backend } from './backend.js';
+import { Subscribe } from './subscribe.js';
 
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
@@ -76,6 +78,7 @@ const paintFoot = () => document.getElementById('foot').replaceChildren(...Links
 const loadHomeData = async () => { if (homeData === undefined) { homeData = await getHome(); paintFoot(); } };
 const loadAll = () => Promise.allSettled([loadHomeData(), ...enabled.map(loadSection)]);
 paintFoot();
+if (backend) document.getElementById('signup').append(Subscribe(backend));
 
 // On phones the menu slides sideways; it fades out on the side that has more.
 const menu = nav.parentElement;

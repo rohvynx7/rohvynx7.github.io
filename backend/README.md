@@ -25,3 +25,20 @@ The free plan pauses a project after a week with no activity; open the dashboard
 ## Switch it off
 
 Empty `url` in `js/config.js` and push. The buttons and comments disappear; nothing is deleted.
+
+# Emails to subscribers
+
+The footer has a sign-up form. Addresses go into the `subscribers` table. When you publish a **new** entry on the Write page (edits don't send), the box "Email subscribers" next to Publish emails everyone on the list. Each email has an unsubscribe link that removes the address. Only the author can send; the check happens in the function.
+
+Free limits: Brevo's free plan allows 300 emails a day.
+
+## Set it up once
+
+1. Supabase > SQL Editor > New query: paste all of `subscribers.sql`, Run. Safe to run again (it adds the unsubscribe token).
+2. Make a free account at https://www.brevo.com. In Brevo, open Senders (under Senders, Domains & Dedicated IPs; the menu name may differ) and add the email address you want the mail to come from. Click the verification link Brevo sends to that address. No domain is needed.
+3. In Brevo, open SMTP & API > API Keys, make a key, copy it.
+4. Supabase > Edge Functions > Secrets: add `BREVO_API_KEY` (the key from step 3) and `SENDER_EMAIL` (the verified address). Optional: `SENDER_NAME` (default: Rohit Karki).
+5. Supabase > Edge Functions > Deploy a new function. Name it `notify-subscribers`, paste the whole of `notify-subscribers.js`, switch **Enforce JWT verification** OFF, Deploy.
+6. On the Write page, sign in with the form at the bottom. The "Email subscribers" box then appears for new entries.
+
+If the emails don't go out, the Write page says why. The entry is still published.

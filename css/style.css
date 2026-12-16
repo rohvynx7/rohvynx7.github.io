@@ -316,6 +316,14 @@ footer { display: grid; gap: 1.1rem; padding-bottom: 2rem; }
 .water::before { content: ""; position: absolute; inset: auto 0 0; height: 8px; background: var(--muted); -webkit-mask: var(--wave) repeat-x; mask: var(--wave) repeat-x; }
 .water .boat { position: absolute; right: 9%; bottom: 2px; }
 footer .links { color: var(--muted); }
+.signup { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; max-width: 30rem; }
+.signup .note { flex: 1 1 100%; margin: 0; color: var(--muted); }
+.signup input { flex: 1 1 14rem; max-width: 18rem; padding: 0.55rem 0.9rem; background: none; border: 1px solid var(--muted); border-radius: 2rem; }
+.signup input:focus { outline: 2px solid var(--hot); outline-offset: -1px; border-color: transparent; }
+.signup button:disabled { opacity: 0.55; }
+.signup .note:last-child:empty { display: none; }
+.w-mail { display: inline-flex; gap: 0.4rem; align-items: center; color: var(--muted); font-size: 0.95rem; cursor: pointer; }
+.w-mail[hidden] { display: none; }
 
 .status { padding-block: 3rem; color: var(--muted); }
 .sk { display: block; height: 1rem; margin-bottom: 0.7rem; background: var(--line); border-radius: 2px; }

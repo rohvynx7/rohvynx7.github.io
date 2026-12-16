@@ -162,6 +162,7 @@ export async function WritePage({ sections, lists, section: sid, slug, saved }) 
     tool('Heading', () => lines('## ')), tool('List', () => lines('- ')), tool('Quote', () => lines('> ')), tool('Link', link, 'Ctrl+K'), template);
 
   // --- Publishing ---
+  const sendMail = h('input', { type: 'checkbox', checked: true }), mailBox = h('label', { class: 'w-mail', hidden: true }, sendMail, ' Email subscribers'); // shown only to the author
   const done = h('div', { class: 'w-done', hidden: true, tabindex: '-1' });
   const finish = (sec, list, words, open, to) => {
     rememberEntries(sec.id, list); saved(sec.id, normalise(list));
@@ -171,6 +172,15 @@ export async function WritePage({ sections, lists, section: sid, slug, saved }) 
       h('p', { class: 'acts' }, h('a', { class: 'button', href: to }, open), h('a', { class: 'quiet', href: '#/write', onclick: () => { if (location.hash === '#/write') dispatchEvent(new HashChangeEvent('hashchange')); } }, 'Write something new')));
     desk.classList.add('finished'); done.hidden = false;
     window.scrollTo(0, 0); done.focus({ preventScroll: true });
+  };
+  // Emails subscribers about a brand-new entry. If it fails, the entry is still published and the reason is shown here.
+  const announce = async (sec, name, slug) => {
+    const line = h('p', { class: 'hint', role: 'status' }, 'Emailing subscribers...');
+    done.append(line);
+    try {
+      const r = await backend.notify({ section: sec.id, title: name, slug });
+      line.textContent = !r.total ? 'No subscribers yet, so no emails went out.' : `Emailed ${r.sent} of ${r.total} subscribers.${r.failed ? ` ${r.failed} didn't get it.` : ''}`;
+    } catch (e) { line.textContent = `The entry is published, but the emails didn't go out: ${e.message}`; }
   };
   // Runs a save with the buttons locked; asks for the key first if this device has none.
   const work = async (label, act) => {
@@ -198,6 +208,7 @@ export async function WritePage({ sections, lists, section: sid, slug, saved }) 
         return [...now.slice(0, i), entry, ...now.slice(i)];
       }, { pictures: fresh.map((n) => ({ path: path(n), blob: pics.get(n).blob })), message: `${sec.label}: ${old ? 'edit' : 'add'} "${name}"`, progress: (t) => { note.textContent = t; } });
       finish(sec, list, old ? 'Saved' : 'Published', 'Open it', `#/${sec.id}/${encodeURIComponent(entry.slug)}`);
+      if (!old && !mailBox.hidden && sendMail.checked) await announce(sec, name, entry.slug);
     });
   });
 
@@ -248,13 +259,14 @@ export async function WritePage({ sections, lists, section: sid, slug, saved }) 
       if (backend.isOwner()) rows.push(["You're signed in as the author: your comments carry the badge, and you can delete anyone's.", btn('Sign out', () => { backend.signOut(); device(); })]);
       else {
         const mail = h('input', { type: 'email', placeholder: 'Email', 'aria-label': 'Email', autocomplete: 'username' }), pass = h('input', { type: 'password', placeholder: 'Password', 'aria-label': 'Password', autocomplete: 'current-password' }), wrong = h('span', { class: 'error', role: 'alert' });
-        rows.push(['Sign in to comment as the author and delete comments.', h('form', { class: 'owner', novalidate: true, onsubmit: async (ev) => {
+        rows.push(['Sign in to comment as the author, delete comments and email subscribers about new entries.', h('form', { class: 'owner', novalidate: true, onsubmit: async (ev) => {
           ev.preventDefault(); wrong.textContent = '';
           try { if (await backend.ownerSignIn(mail.value.trim(), pass.value)) device(); else { backend.signOut(); wrong.textContent = "That account isn't the author."; } }
           catch (e) { wrong.textContent = e.status === 400 ? 'Wrong email or password.' : explain(e); }
         } }, mail, pass, h('button', { class: 'quiet', type: 'submit' }, 'Sign in'), wrong)]);
       }
     }
+    mailBox.hidden = !!old || !(backend && backend.isOwner && backend.isOwner());
     status.replaceChildren(...rows.map(([words, act]) => h('div', {}, h('span', {}, words), act)));
   };
 
@@ -266,7 +278,7 @@ export async function WritePage({ sections, lists, section: sid, slug, saved }) 
   const tabs = h('div', { class: 'w-tabs', role: 'group', 'aria-label': 'View' });
   const drop = h('button', { class: 'quiet', type: 'button', onclick: () => { fill(start); changed(); } }, old ? 'Undo my changes' : 'Clear draft');
   const desk = h('div', { class: 'desk' }, h('div', { class: 'w-top' }, h('p', {}, old ? `Editing "${old.title}"` : 'New entry'), tabs),
-    form, h('div', { class: 'pane' }, preview), h('div', { class: 'w-end' }, go, problem, note, h('span', { class: 'w-more' }, drop, remove)), done, status);
+    form, h('div', { class: 'pane' }, preview), h('div', { class: 'w-end' }, go, mailBox, problem, note, h('span', { class: 'w-more' }, drop, remove)), done, status);
   const show = (v) => { desk.dataset.show = v; for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.v === v); };
   tabs.append(...['Write', 'Preview'].map((t) => h('button', { type: 'button', 'data-v': t.toLowerCase(), onclick: () => show(t.toLowerCase()) }, t)));
   show('write');
