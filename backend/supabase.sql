@@ -1,5 +1,5 @@
 -- Likes and comments. Paste all of this into Supabase > SQL Editor > Run (once).
--- Later, replace the all-zero id in is_owner() with your own user id (backend/README.md, step 4) and run this again.
+-- The id in is_owner() is the site owner's user id (backend/README.md, step 4).
 
 create table if not exists likes (
   entry text not null check (entry ~ '^(devlogs|projects|renders|research|writings)--[a-z0-9-]{1,100}$'),
@@ -32,7 +32,7 @@ create trigger limit_comments before insert on comments for each row execute fun
 
 -- The owner may delete any comment.
 create or replace function is_owner() returns boolean language sql stable as $$
-  select auth.uid() = '00000000-0000-0000-0000-000000000000'::uuid
+  select auth.uid() = 'a639247a-c7e9-407c-8d6e-bb5e0cb505b5'::uuid
 $$;
 
 -- Like counts, readable by everyone.
